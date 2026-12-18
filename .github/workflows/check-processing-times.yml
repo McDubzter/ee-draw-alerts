@@ -1,0 +1,41 @@
+name: Check Express Entry processing times
+
+on:
+  schedule:
+    # Hourly during 9am-5pm Toronto (13:00-22:00 UTC covers EST and EDT).
+    # IRCC updates these figures roughly monthly; the script skips Mon-Fri outside 9-5.
+    - cron: "7 13-22 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Ignore the 9-5 window (for testing)"
+        default: "0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ee-processing-times
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check feeds and notify
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          FORCE: ${{ github.event.inputs.force }}
+        run: python3 check_processing_times.py
+      - name: Save state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add processing_times.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update processing times snapshot"
+            git pull --rebase -q || true
+            git push
+          fi

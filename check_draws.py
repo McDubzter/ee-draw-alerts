@@ -1,48 +1,25 @@
 """Check the IRCC Express Entry rounds feed and send an ntfy alert for new draws."""
-import json
 import os
 import re
-import sys
-import time
-import urllib.request
 from datetime import datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo
+
+from common import TZ, fetch_json, in_window, notify as _notify
 
 URL = "https://www.canada.ca/content/dam/ircc/documents/json/ee_rounds_123_en.json"
 STATE = Path("last_draw.txt")
-TZ = ZoneInfo("America/Toronto")
 LINK = ("https://www.canada.ca/en/immigration-refugees-citizenship/services/"
         "immigrate-canada/express-entry/submit-profile/rounds-invitations.html")
+
+
+def notify(topic, title, body):
+    _notify(topic, title, body, link=LINK)
 
 
 def num(r):
     """Draw number as int; tolerates old entries like '91b'."""
     m = re.match(r"\d+", str(r["drawNumber"]))
     return int(m.group()) if m else 0
-
-
-def in_window(now):
-    return now.weekday() < 5 and 9 <= now.hour < 17
-
-
-def http(req, tries=3, timeout=25):
-    for i in range(tries):
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                return r.read()
-        except Exception as e:  # noqa: BLE001
-            print(f"attempt {i + 1} failed: {e}", file=sys.stderr)
-            time.sleep(5 * (i + 1))
-    raise SystemExit("giving up fetching")
-
-
-def notify(topic, title, body):
-    req = urllib.request.Request(
-        f"https://ntfy.sh/{topic}", data=body.encode("utf-8"), method="POST",
-        headers={"Title": title, "Tags": "maple_leaf,bell", "Priority": "high", "Click": LINK},
-    )
-    http(req, tries=3, timeout=20)
 
 
 def main():
@@ -52,8 +29,7 @@ def main():
         print(f"{now:%a %H:%M} Toronto: outside Mon-Fri 9-5, skipping")
         return
 
-    req = urllib.request.Request(URL, headers={"User-Agent": "curl/8.5.0", "Accept": "*/*"})
-    rounds = json.loads(http(req))["rounds"]
+    rounds = fetch_json(URL)["rounds"]
     newest = max(num(r) for r in rounds)
 
     if not STATE.exists():

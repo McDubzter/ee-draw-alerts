@@ -40,4 +40,5 @@ jobs:
             # no commit for 40 days: GitHub disables schedules after 60 idle days
             git commit --allow-empty -m "Keep schedule alive"
           fi
+          git pull --rebase -q || true
           git push || true
