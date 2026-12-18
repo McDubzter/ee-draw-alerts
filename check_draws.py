@@ -1,6 +1,7 @@
 """Check the IRCC Express Entry rounds feed and send an ntfy alert for new draws."""
 import json
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -13,6 +14,12 @@ STATE = Path("last_draw.txt")
 TZ = ZoneInfo("America/Toronto")
 LINK = ("https://www.canada.ca/en/immigration-refugees-citizenship/services/"
         "immigrate-canada/express-entry/submit-profile/rounds-invitations.html")
+
+
+def num(r):
+    """Draw number as int; tolerates old entries like '91b'."""
+    m = re.match(r"\d+", str(r["drawNumber"]))
+    return int(m.group()) if m else 0
 
 
 def in_window(now):
@@ -47,7 +54,7 @@ def main():
 
     req = urllib.request.Request(URL, headers={"User-Agent": "curl/8.5.0", "Accept": "*/*"})
     rounds = json.loads(http(req))["rounds"]
-    newest = max(int(r["drawNumber"]) for r in rounds)
+    newest = max(num(r) for r in rounds)
 
     if not STATE.exists():
         STATE.write_text(str(newest))
@@ -57,8 +64,8 @@ def main():
         return
 
     last = int(STATE.read_text().strip())
-    new = sorted((r for r in rounds if int(r["drawNumber"]) > last),
-                 key=lambda r: int(r["drawNumber"]))
+    new = sorted((r for r in rounds if num(r) > last),
+                 key=num)
     for r in new:
         notify(topic,
                f"Express Entry draw #{r['drawNumber']}: CRS {r['drawCRS']}",
