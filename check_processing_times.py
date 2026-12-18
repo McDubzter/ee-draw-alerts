@@ -64,7 +64,7 @@ def main():
         print("initialised", new["updated"])
         return
 
-    old = json.loads(STATE.read_text())
+    old = json.loads(STATE.read_text(encoding="utf-8-sig"))
     if old == new:
         print("no change (IRCC updated:", new["updated"] + ")")
         return
