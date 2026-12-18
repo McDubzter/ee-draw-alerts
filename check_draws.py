@@ -19,7 +19,7 @@ def in_window(now):
     return now.weekday() < 5 and 9 <= now.hour < 17
 
 
-def http(req, tries=4, timeout=45):
+def http(req, tries=3, timeout=25):
     for i in range(tries):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -45,9 +45,7 @@ def main():
         print(f"{now:%a %H:%M} Toronto: outside Mon-Fri 9-5, skipping")
         return
 
-    req = urllib.request.Request(URL, headers={
-        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36",
-        "Accept": "application/json,*/*"})
+    req = urllib.request.Request(URL, headers={"User-Agent": "curl/8.5.0", "Accept": "*/*"})
     rounds = json.loads(http(req))["rounds"]
     newest = max(int(r["drawNumber"]) for r in rounds)
 
