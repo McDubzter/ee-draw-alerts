@@ -1,0 +1,22 @@
+{
+ "updated": "December 7, 2026",
+ "trades_updated": "December 9, 2026",
+ "programs": {
+  "Canadian Experience Class": {
+   "time": "About 6 months",
+   "waiting": "About 44,000 people waiting"
+  },
+  "Federal Skilled Worker": {
+   "time": "About 9 months",
+   "waiting": "About 53,900 people waiting"
+  },
+  "Provincial Nominees (Express Entry)": {
+   "time": "About 7 months",
+   "waiting": "About 14,300 people waiting"
+  },
+  "Federal Skilled Trades": {
+   "time": "Not enough data",
+   "waiting": "n/a"
+  }
+ }
+}
