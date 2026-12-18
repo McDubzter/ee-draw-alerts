@@ -1,0 +1,43 @@
+name: Check Express Entry draws
+
+on:
+  schedule:
+    # 13:00-22:59 UTC covers 9am-5pm Toronto in both EST and EDT.
+    # The script itself skips anything outside Mon-Fri 9-5 Toronto time.
+    - cron: "*/5 13-22 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Ignore the 9-5 window (for testing)"
+        default: "0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ee-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check feed and notify
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          FORCE: ${{ github.event.inputs.force }}
+        run: python3 check_draws.py
+      - name: Save state and keep schedule alive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add last_draw.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Update last seen draw"
+          elif [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 3456000 ]; then
+            # no commit for 40 days: GitHub disables schedules after 60 idle days
+            git commit --allow-empty -m "Keep schedule alive"
+          fi
+          git push || true
